@@ -16,10 +16,6 @@ for(const name of ['assets/ARPHICPL.TXT','assets/LICENSE-hand.txt','assets/strok
 for(const name of ['assets/sunflower.webp','assets/coffee.webp','assets/library.webp','assets/hand-pen.png','assets/hand-slide.webp']){
   resources[name]='data:image/'+name.split('.').pop()+';base64,'+(await bytes(name)).toString('base64');
 }
-resources['core.mjs']=code['core.mjs'];
-resources['trace.mjs']=code['trace.mjs'];
-resources['renderer.mjs']=code['renderer.mjs'];
-
 // Blob module URLs preserve ES module scope and work directly from file://.
 // Modules are emitted in dependency order. No data or code leaves the document.
 function start() {

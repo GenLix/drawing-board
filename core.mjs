@@ -196,7 +196,7 @@ export function strokeState(paths,progress,metrics) {
   }
   return {paths:visible,tip:paths.at(-1).at(-1),drawing:false,lift:0};
 }
-export function brushTip(path,progress) {
+export function brushTip(path,progress=1) {
   const partial=prefixPath(path,progress),point=partial.at(-1);
   if(!point)return null;
   const before=partial.at(-2)??point;

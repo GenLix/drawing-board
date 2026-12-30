@@ -1,6 +1,11 @@
 // The standalone editor carries the same application resources as the HTTP build.
-const embedded=typeof document==='undefined'?null:document.getElementById('editor-resources');
-const bundle=embedded?JSON.parse(embedded.textContent):null;
+function embedded(id) {
+  const el=typeof document==='undefined'?null:document.getElementById(id);
+  return el?JSON.parse(el.textContent):null;
+}
+const bundle=embedded('editor-resources');
+// Export the player from the same module sources that booted the editor.
+if(bundle)Object.assign(bundle,embedded('editor-modules'));
 
 export function source(name) {
   if(bundle)return bundle[name];

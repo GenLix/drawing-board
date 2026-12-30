@@ -1,4 +1,4 @@
-import { WIDTH, HEIGHT, drawingSchedule, drawingTime, timedPauses, defaultExitDirection, progressAt, brushPath, prefixPath, strokeMetrics, strokeState, sandThreshold, clamp, captionAt, cameraAt } from './core.mjs';
+import { WIDTH, HEIGHT, drawingSchedule, drawingTime, timedPauses, defaultExitDirection, progressAt, brushPath, brushTip, prefixPath, strokeMetrics, strokeState, sandThreshold, clamp, captionAt, cameraAt } from './core.mjs';
 import { traceContours } from './trace.mjs';
 import { penGlyphs } from './pen-font.mjs';
 // Opt out of the readback heuristic. Otherwise Chrome may switch rasterizers
@@ -235,8 +235,7 @@ function reveal(entry,item,p) {
   mask.strokeStyle='#fff';mask.lineWidth=item.brush;mask.lineCap='round';mask.lineJoin='round';
   line(mask,path);
   mask.globalAlpha=.3;mask.lineWidth=item.brush+3;line(mask,path);mask.globalAlpha=1;
-  const a=path.at(-2),b=path.at(-1);
-  if(a && b)tip={point:b,angle:Math.atan2(b[1]-a[1],b[0]-a[0])};
+  if(path.length>1)tip=brushTip(path);
  } else {
   if(!entry.thresholds) {
    entry.thresholds=new Float32Array(w*h);

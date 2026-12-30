@@ -263,7 +263,6 @@ export function setupStage({items,current,select,editText,change,add,returnToEdi
   };
   return {
     tool,setZoom,
-    get mode(){return mode;},
     get dragging(){return !!drag;},
     show(item,editing) {
       selection.hidden=!editing||!item||item.hidden||mode!=='select';
