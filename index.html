@@ -1,70 +1,374 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f3ed"><title>描画 · 单画面绘制实验室</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23b45e3e'/%3E%3Cpath d='M8 24L23 8M8 24l6-2' stroke='%23fffdf8' stroke-width='3' fill='none'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>描画 · 白板动画工作台</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-<header class="topbar">
-  <a href="./" class="brand" aria-label="描画首页"><span class="brand-mark">〆</span><strong>描画</strong><span class="brand-en">DRAWBOARD</span></a>
-  <span class="local-badge"><i></i> 本地画面实验室</span>
-  <div class="project-actions"><button id="new-project">新建画面</button><button id="open-project">打开项目</button><button id="save-project">保存项目</button><button id="export-html" class="dark">导出 HTML <span aria-hidden="true">↗</span></button></div>
-</header>
-<main>
-  <section class="intro"><div><p class="eyebrow">ONE SCENE. YOUR OWN RHYTHM.</p><h1>让画面，一笔一笔成形<span>。</span></h1></div><p>排好画面，选择笔触。<br>剩下的，交给你的讲述节奏。</p></section>
-  <div class="workbench">
-    <aside class="layers panel" aria-label="画面元素">
-      <div class="panel-heading"><h2>画面元素</h2><span id="item-count" class="count">6</span></div>
-      <div class="add-buttons"><button id="add-image">＋ 图片</button><button id="add-text">＋ 文字</button><button id="draw-ink" aria-pressed="false">⌁ 画笔</button></div>
-      <p class="micro">按列表顺序绘制，也可以同时开始</p>
-      <ol id="layers"></ol>
-      <div class="layer-actions"><button id="move-up" title="提前绘制" aria-label="提前绘制">↑</button><button id="move-down" title="延后绘制" aria-label="延后绘制">↓</button><button id="delete-item" class="delete">删除元素</button></div>
-      <div class="sidebar-note"><span>从你的素材开始</span><p>支持 PNG、JPG、WebP。<br>图片只在本机读取。</p></div>
-    </aside>
-    <section class="stage-panel" aria-label="画面预览与播放">
-      <div class="stage-toolbar"><span><i class="live-dot"></i> 单画面预览</span><span class="mono">1280 × 720</span><button id="fit-view" title="显示全部元素">查看完整画面</button></div>
-      <div class="stage-area"><div class="canvas-shell" id="canvas-shell">
-        <canvas id="scene" width="1280" height="720" aria-label="单画面绘制预览；使用左侧列表选择并通过右侧属性编辑元素"></canvas>
-        <canvas id="ink" width="1280" height="720" aria-label="自由画笔区域" hidden></canvas>
-        <div id="selection" hidden><span id="selection-name"></span></div>
-      </div></div>
-      <div class="transport">
-        <button id="restart" class="icon-button" aria-label="回到开头" title="回到开头">↶</button>
-        <button id="play" class="play" aria-label="播放预览">▶ <span>播放预览</span></button>
-        <span id="clock" class="mono">0.0 / 0.0 s</span>
-        <label class="speed">速度 <select id="speed" aria-label="播放速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+<div id="editor" inert>
+  <header class="app-bar">
+    <div class="brand">
+      <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#6842ec"/><path d="M6 21c3.5-7 13-16.5 14-12.4 1 3.7-12 16.5-8 17C15 26 24 12 24 16c0 2-5 9 0 6l4-2" stroke="white" stroke-width="2.8" fill="none" stroke-linecap="round"/></svg>
+      <strong>描画</strong>
+    </div>
+    <span class="bar-sep brand-end"></span>
+    <label class="title-field" title="点击重命名">
+      <input id="project-title" aria-label="项目名称" maxlength="80" placeholder="未命名画面" size="8">
+      <i data-icon="pen" data-size="14"></i>
+    </label>
+    <div class="feedback">
+      <span id="save-state" role="status"></span>
+      <div id="status" role="status" hidden></div>
+    </div>
+    <div class="actions">
+      <button id="undo" class="square" title="撤销 (⌘/Ctrl Z)" aria-label="撤销"><i data-icon="undo"></i></button>
+      <button id="redo" class="square" title="重做 (⌘/Ctrl Shift Z)" aria-label="重做"><i data-icon="redo"></i></button>
+      <span class="bar-sep"></span>
+      <button id="file-toggle" class="square" title="文件" aria-label="文件" aria-expanded="false"><i data-icon="menu"></i></button>
+      <div id="files">
+        <button id="new-project" title="新建空白画面" aria-label="新建画面"><i data-icon="new"></i><span>新建</span></button>
+        <button id="open-project" title="打开项目 JSON 或演示 HTML" aria-label="打开项目"><i data-icon="folder"></i><span>打开</span></button>
+        <button id="save-project" title="保存项目 JSON (⌘/Ctrl S)" aria-label="保存项目"><i data-icon="save"></i><span>保存</span></button>
+        <button id="recover-project" title="恢复最近的本地草稿" aria-label="恢复草稿" hidden><i data-icon="restore"></i><span>恢复草稿</span></button>
       </div>
-      <div class="timeline"><div id="timeline-blocks" aria-hidden="true"></div><input id="scrubber" type="range" min="0" max="10" step="0.01" value="0" aria-label="动画进度"><div class="timeline-labels"><span>0 s</span><span>拖动进度，查看每一笔</span><span id="end-time">0 s</span></div></div>
-      <div class="scene-footer"><span id="play-state">画面就绪</span><span>单画面 · 可随时回看</span></div>
-    </section>
-    <aside class="properties panel" aria-label="元素属性">
-      <div class="panel-heading"><h2>绘制设置</h2><span class="tiny-symbol">↗</span></div>
-      <form id="properties" autocomplete="off">
-        <label>元素名称<input id="name" maxlength="120"></label>
-        <div id="text-fields" hidden><label>文字内容<textarea id="text" rows="3" maxlength="1000"></textarea></label><label>字号<input id="fontSize" type="number" min="10" max="200" step="1"></label></div>
-        <div class="section-label">笔触与方向</div>
-        <label>绘制效果<select id="effect"><option value="brush">涂刷显现</option><option value="sand">沙粒显现</option><option value="stroke">逐笔描线</option></select></label>
-        <label>推进方向<select id="direction"></select></label>
-        <label>绘制工具<select id="pointer"><option value="hand">手持笔 · 真实图片</option><option value="none">不显示</option></select></label>
-        <p id="effect-note" class="field-note"></p>
-        <div class="two-col"><label>笔刷粗细<input id="brush" type="number" min="1" max="150" step="0.5"></label><label>笔迹颜色<input id="color" type="color"></label></div>
-        <div class="section-label">讲述节奏</div>
-        <label>开始方式<select id="join"><option value="after">接在上一项之后</option><option value="with">与上一项同时开始</option></select></label>
-        <div class="two-col"><label>绘制 / 秒<input id="duration" type="number" min="0.1" max="30" step="0.1"></label><label>画前延迟 / 秒<input id="delay" type="number" min="0" max="30" step="0.1"></label></div>
-        <label>画后停顿 / 秒<input id="hold" type="number" min="0" max="600" step="0.1"></label>
-        <p class="field-note">画完后保持画面，再继续下一项。并行开始的元素不受这段停顿限制。</p>
-        <div class="section-label">画面位置</div>
-        <div class="two-col"><label>X<input id="x" type="number" min="0" max="1272" step="1"></label><label>Y<input id="y" type="number" min="0" max="712" step="1"></label><label>宽度<input id="width" type="number" min="8" max="1280" step="1"></label><label>高度<input id="height" type="number" min="8" max="720" step="1"></label></div>
-      </form>
-      <p id="empty-selection" class="field-note" hidden>添加或选择一个元素，开始绘制。</p>
-    </aside>
+      <span class="bar-sep"></span>
+      <button id="present" class="outline" title="演示 (Shift + Enter)" aria-label="演示"><i data-icon="present"></i><span>演示</span></button>
+      <div class="export-actions">
+        <button id="export-html" class="primary" aria-label="导出 HTML" title="导出离线播放文件"><i data-icon="download"></i><span>导出 <b>HTML</b></span></button>
+        <button id="more-export" class="primary" aria-label="更多导出格式" title="更多导出格式" popovertarget="formats"><i data-icon="chevron" data-size="16"></i></button>
+        <div id="formats" popover>
+          <button id="menu-html"><i data-icon="present"></i><span>离线演示 HTML<small>交互播放，支持手动停顿</small></span></button>
+          <button id="export-mp4"><i data-icon="video"></i><span>视频 MP4<small id="video-support">720p · 30 帧/秒 · 仅保留定时停顿</small></span></button>
+          <button id="export-package"><i data-icon="pack"></i><span>HyperFrames 工程包<small>解压 ZIP 后可直接渲染</small></span></button>
+          <button id="export-png"><i data-icon="image"></i><span>当前帧 PNG<small>1280 × 720 · 随播放位置截取</small></span></button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <aside class="panel left" aria-label="绘制顺序">
+    <div class="section-title">
+      <h2>绘制顺序</h2><span id="item-count"></span>
+      <button class="soft-link" id="templates" title="使用示例画面"><i data-icon="grid" data-size="15"></i>示例</button>
+    </div>
+    <ol id="layers" aria-label="拖动调整顺序"></ol>
+    <div id="no-layers" hidden>添加元素后，可在这里<br>拖动调整绘制顺序</div>
+    <div class="layer-actions">
+      <button id="move-up" aria-label="提前绘制" title="提前绘制"><i data-icon="up"></i>上移</button>
+      <button id="move-down" aria-label="推后绘制" title="推后绘制"><i data-icon="down"></i>下移</button>
+      <button id="duplicate-item" aria-label="复制元素" title="复制元素 (⌘/Ctrl D)"><i data-icon="copy"></i></button>
+      <button id="delete-item" aria-label="删除元素" title="删除元素 (Delete)"><i data-icon="trash"></i></button>
+    </div>
+  </aside>
+
+  <main class="studio">
+    <div class="tool-position">
+      <div class="tools" role="toolbar" aria-label="画布工具">
+        <button id="select-tool" data-mode="select" aria-pressed="true" title="选择与移动 (V)" aria-label="选择"><i data-icon="cursor" data-size="19"></i><span>选择</span></button>
+        <span class="bar-sep"></span>
+        <button id="add-image" title="添加图片 (I)" aria-label="添加图片"><i data-icon="image" data-size="19"></i><span>图片</span></button>
+        <button id="open-library" title="插入讲解素材 (L)" aria-label="素材库"><i data-icon="gallery" data-size="18"></i><span>素材</span></button>
+        <button id="add-text" title="添加文字 (T)" aria-label="添加文字"><i data-icon="text" data-size="19"></i><span>文字</span></button>
+        <button id="add-bubble" title="添加对话气泡 (B)" aria-label="添加气泡"><i data-icon="bubble" data-size="19"></i><span>气泡</span></button>
+        <button id="draw-ink" data-mode="pen" aria-pressed="false" title="自由画笔 (P)" aria-label="画笔"><i data-icon="pen" data-size="19"></i><span>画笔</span></button>
+        <button data-mode="arrow" aria-pressed="false" title="拖动画箭头 (A)" aria-label="箭头"><i data-icon="arrow" data-size="19"></i><span>箭头</span></button>
+        <button data-mode="circle" aria-pressed="false" title="拖动圈出重点 (O)" aria-label="圆圈"><i data-icon="circle" data-size="19"></i><span>圆圈</span></button>
+        <button id="more-tools" aria-pressed="false" popovertarget="annotations" title="标注工具" aria-label="标注工具"><i data-icon="shapes"></i><span>标注</span></button>
+        <div id="annotations" popover>
+          <button data-mode="boldArrow" aria-pressed="false"><i data-icon="boldArrow"></i>粗箭头<kbd>⇧ A</kbd></button>
+          <button data-mode="box" aria-pressed="false"><i data-icon="box"></i>重点框<kbd>R</kbd></button>
+          <button data-mode="highlight" aria-pressed="false"><i data-icon="highlight"></i>荧光笔<kbd>H</kbd></button>
+          <button data-mode="camera" aria-pressed="false"><i data-icon="camera"></i>局部放大<kbd>Z</kbd></button>
+        </div>
+      </div>
+    </div>
+    <div id="viewport">
+      <div id="sheet-wrap">
+        <div id="paper">
+          <canvas width="1280" height="720" id="scene" aria-label="1280 × 720 动画画布"></canvas>
+          <div id="camera-shade" hidden></div>
+          <div id="camera-hint" hidden>拖动框选要放大的区域，或点一下放大 2 倍</div>
+          <div id="blank" hidden><i data-icon="image" data-size="38"></i><strong>拖入图片，或粘贴截图</strong><span>也可以用上方工具添加文字和笔画</span></div>
+          <div id="selection" hidden>
+            <span data-corner="nw"></span><span data-corner="ne"></span>
+            <span data-corner="sw"></span><span data-corner="se"></span>
+          </div>
+          <div id="linked-selection" hidden></div>
+          <div id="x-guide" hidden></div><div id="y-guide" hidden></div>
+          <canvas width="1280" height="720" id="ink" hidden aria-label="绘制笔画"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="studio-foot">
+      <button id="hotkeys" title="快捷键" aria-label="快捷键"><i data-icon="keyboard"></i></button>
+      <label class="background-field" title="更改画布底色"><input type="color" id="background" aria-label="画布底色"><span>画布底色</span></label>
+      <button id="toggle-paper" title="叠加细微纸张纹理" aria-label="纸纹" aria-pressed="false"><i data-icon="grain" data-size="15"></i><span>纸纹</span></button>
+      <button id="link-items" title="组合移动 (⌘/Ctrl G)" aria-label="组合移动" aria-pressed="false"><i data-icon="link" data-size="15"></i><span>组合移动</span></button>
+      <button id="back-to-edit" class="soft-link" hidden>返回编辑</button>
+      <div class="zoom" aria-label="缩放">
+        <button id="zoom-out" title="缩小" aria-label="缩小"><i data-icon="minus" data-size="16"></i></button>
+        <button id="scale" title="适应窗口" aria-label="适应窗口">100%</button>
+        <button id="zoom-in" title="放大" aria-label="放大"><i data-icon="add" data-size="16"></i></button>
+        <span class="bar-sep"></span>
+        <button id="focus-view" title="专注画布" aria-label="专注画布" aria-pressed="false"><i data-icon="expand" data-size="16"></i></button>
+      </div>
+    </div>
+    <div id="drop-zone" hidden>松开以添加图片或打开项目</div>
+  </main>
+
+  <div class="mobile-tabs">
+    <button id="show-layers" aria-pressed="false"><i data-icon="layers"></i>绘制顺序</button>
+    <button id="show-properties" aria-pressed="true"><i data-icon="sliders"></i>元素属性</button>
   </div>
-  <footer class="page-footer"><p id="status" role="status">示例已就绪。点击播放，或导入自己的图片。</p><span>DRAWBOARD / PROTOTYPE 02</span></footer>
-</main>
-<input type="file" id="image-file" accept="image/png,image/jpeg,image/webp" multiple hidden>
-<input type="file" id="project-file" accept="application/json,.json" hidden>
-<script type="module" src="app.mjs"></script>
+
+  <aside class="panel right" aria-label="属性面板">
+    <div class="section-title"><h2>元素属性</h2><button id="preview-item" class="soft-link" title="从此元素开始预览"><i data-icon="play" data-size="13"></i>试播</button></div>
+    <div id="empty-selection" hidden><i data-icon="cursor" data-size="28"></i><strong>选择一个元素</strong>点击画面或左侧列表中的元素<br>即可调整绘制方式和时间</div>
+    <form id="properties" autocomplete="off">
+      <section class="identity">
+        <div class="name-field"><i id="type-icon"></i><input id="name" maxlength="120" aria-label="元素名称" title="点击重命名元素"><button type="button" id="replace-image" title="保留位置和时间，替换图片"><i data-icon="replace" data-size="15"></i>替换</button></div>
+        <div id="image-layout" class="row" hidden>
+          <button type="button" id="fit-image" title="适应画布，等比完整显示" aria-label="适应画布"><i data-icon="fit" data-size="15"></i>适应</button>
+          <button type="button" id="cover-image" title="铺满裁切，裁掉画布外的部分" aria-label="铺满裁切"><i data-icon="expand" data-size="15"></i>铺满</button>
+          <button type="button" id="split-image" title="按讲解顺序框选图片中的区域"><i data-icon="grid" data-size="15"></i>分区绘制</button>
+        </div>
+        <label class="pair" id="arrange-row" hidden>多图排版<select id="arrange-images" aria-label="重排全部可见图片">
+          <option value="">选择布局…</option><option value="0">自动排列</option>
+          <option value="1">从上到下</option><option value="2">双列对比</option><option value="3">三列并排</option>
+        </select></label>
+        <div id="text-fields" hidden>
+          <textarea id="text" rows="2" maxlength="1000" aria-label="文字内容" placeholder="在这里输入文字"></textarea>
+          <label class="pair">对话气泡<select id="bubble" aria-label="气泡尾巴"><option value="none">无</option><option value="left">指向左下</option><option value="right">指向右下</option><option value="top-left">指向左上</option><option value="top-right">指向右上</option></select></label>
+          <div class="row">
+            <label class="with-unit"><input id="fontSize" type="number" min="10" max="200" aria-label="字号"><span>px</span></label>
+            <div class="segments" id="align">
+              <button type="button" data-align="left" title="左对齐" aria-label="左对齐"><i data-icon="left" data-size="16"></i></button>
+              <button type="button" data-align="center" title="居中" aria-label="居中"><i data-icon="center" data-size="16"></i></button>
+              <button type="button" data-align="right" title="右对齐" aria-label="右对齐"><i data-icon="right" data-size="16"></i></button>
+            </div>
+          </div>
+          <small id="overflow-note" class="warning" hidden>文字超出边框，请扩大文本框或减小字号。</small>
+        </div>
+        <div class="row" id="palette" hidden>
+          <input id="color" type="color" aria-label="自定义颜色" title="自定义颜色">
+          <div id="swatches"></div>
+        </div>
+        <label class="pair" id="shape-fill" hidden>填充颜色<input type="color" id="fill" aria-label="填充颜色"></label>
+        <label class="pair" id="shape-opacity" hidden>不透明度<span class="with-unit"><input type="number" id="opacity" min="5" max="100" aria-label="笔画不透明度"><span>%</span></span></label>
+      </section>
+      <section id="render-options">
+        <h3>绘制效果</h3>
+        <div id="effect" class="effects" role="group" aria-label="绘制效果"></div>
+        <label class="pair" id="direction-row">推进方向<select id="direction" aria-label="推进方向"></select></label>
+        <div class="pair" id="brush-row"><label for="brush" id="brush-label">笔刷宽度</label><input type="range" id="brush-slider" aria-label="调整笔刷宽度" min="1" max="150"><label class="with-unit"><input id="brush" aria-label="笔刷宽度" type="number" min="1" max="150" step=".5"><span>px</span></label></div>
+        <label class="pair" id="pointer-row"><span id="pointer-label">手持笔跟随</span><input type="checkbox" id="pointer" role="switch"></label>
+        <small id="effect-note" hidden></small>
+      </section>
+      <section id="camera-options" hidden>
+        <div class="pair"><h3>局部放大</h3><button type="button" id="camera-preview"><i data-icon="play" data-size="12"></i>预览镜头</button></div>
+        <div class="pair"><label for="camera-zoom">倍率</label><input type="range" id="camera-zoom" min="1" max="4" step=".01"><output id="camera-value" for="camera-zoom"></output></div>
+        <small>拖动选框调整位置，四角缩放。字幕会留在屏幕下方。</small>
+      </section>
+      <section>
+        <h3>时间设置</h3>
+        <label class="pair">开始方式<select id="join" aria-label="开始方式"><option value="after">上一项结束后</option><option value="with">与上一项同时</option></select></label>
+        <div class="row numeric">
+          <label><span id="duration-label">绘制时长</span><span class="with-unit"><input id="duration" type="number" min=".1" max="30" step=".1" aria-label="绘制时长 / 秒"><span>秒</span></span></label>
+          <label><span id="delay-label">画前延迟</span><span class="with-unit"><input id="delay" type="number" min="0" max="30" step=".1" aria-label="画前延迟 / 秒"><span>秒</span></span></label>
+        </div>
+        <label class="pair"><span id="hold-label">画后停顿</span><span class="with-unit"><input id="hold" type="number" min="0" max="600" step=".1" aria-label="画后停顿 / 秒"><span>秒</span></span></label>
+        <label class="pair" title="在画后停顿结束时等待讲解者操作">等待点击继续<input id="wait" type="checkbox" role="switch"></label>
+        <small id="wait-note" hidden>演示时按空格或点击继续。点时间轴的「排练」可把停顿时长录入视频。</small>
+        <button type="button" id="frozen-note" hidden></button>
+        <label class="pair"><span id="exit-label">画后退场</span><select id="exit" aria-label="退场方式"><option value="none">保留在画布</option><option value="fade">淡出</option><option value="wipe">擦除</option><option value="slide">滑出画面</option></select></label>
+        <label class="pair" id="exit-direction" hidden>退场方向<select id="exitDirection" aria-label="退场方向"><option value="right">向右</option><option value="left">向左</option><option value="up">向上</option><option value="down">向下</option></select></label>
+        <label class="pair" id="exit-duration" hidden><span id="exitDuration-label">退场时长</span><span class="with-unit"><input id="exitDuration" type="number" min=".1" max="10" step=".1" aria-label="退场时长 / 秒"><span>秒</span></span></label>
+        <small id="exit-note" hidden>停顿结束后退场。编辑时保留完整内容，试播可看退场。</small>
+      </section>
+      <section class="position">
+        <h3>位置与尺寸<div class="compact">
+          <button type="button" id="center-x" title="水平居中" aria-label="水平居中"><i data-icon="horizontal" data-size="16"></i></button>
+          <button type="button" id="center-y" title="垂直居中" aria-label="垂直居中"><i data-icon="vertical" data-size="16"></i></button>
+          <button type="button" id="lock-ratio" title="锁定宽高比" aria-label="锁定宽高比" aria-pressed="false"><i data-icon="link" data-size="16"></i></button>
+        </div></h3>
+        <div class="row">
+          <label class="with-unit before"><span>X</span><input id="x" type="number" min="0" max="1272" aria-label="X"></label>
+          <label class="with-unit before"><span>Y</span><input id="y" type="number" min="0" max="712" aria-label="Y"></label>
+        </div>
+        <div class="row">
+          <label class="with-unit before"><span>宽</span><input id="width" type="number" min="8" max="1280" aria-label="宽度"></label>
+          <label class="with-unit before"><span>高</span><input id="height" type="number" min="8" max="720" aria-label="高度"></label>
+        </div>
+      </section>
+    </form>
+  </aside>
+
+  <section class="timeline" aria-label="时间轴">
+    <div class="transport">
+      <div class="timeline-label"><i data-icon="timeline"></i><h2>时间轴</h2></div>
+      <button id="open-captions" title="编辑解说字幕 (C)" aria-label="解说字幕"><i data-icon="captions" data-size="17"></i><span>字幕</span></button>
+      <button id="open-voice" title="导入或调整旁白" aria-label="旁白"><i data-icon="wave" data-size="17"></i><span>旁白</span></button>
+      <button id="rehearse" title="排练并记录停顿时长" aria-label="排练计时"><i data-icon="clock" data-size="17"></i><span>排练</span></button>
+      <div class="player">
+        <button id="restart" title="回到开头 (Home)" aria-label="回到开头"><i data-icon="start"></i></button>
+        <button id="play" class="primary" aria-label="播放预览" title="播放 / 暂停 (空格)"><i data-icon="play"></i></button>
+        <button id="fit-view" title="查看完整画面 (End)" aria-label="查看完整画面"><i data-icon="end"></i></button>
+        <output id="clock"></output>
+      </div>
+      <div class="transport-end">
+        <span id="play-state" aria-live="polite"></span>
+        <select id="speed" aria-label="预览倍速" title="预览倍速"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+        <span class="bar-sep"></span>
+        <button id="time-out" title="缩小时间轴" aria-label="缩小时间轴"><i data-icon="minus" data-size="16"></i></button>
+        <input id="time-zoom" type="range" min="1" max="5" step=".25" value="1" aria-label="时间轴缩放">
+        <button id="time-in" title="放大时间轴" aria-label="放大时间轴"><i data-icon="add" data-size="16"></i></button>
+      </div>
+    </div>
+    <div id="track-scroll">
+      <div id="track">
+        <div id="ruler"></div>
+        <input id="scrubber" aria-label="动画进度" type="range" step=".001" min="0" value="0">
+        <div id="caption-track" hidden></div>
+        <div id="voice-track" hidden><canvas id="voice-wave" height="46" aria-label="旁白波形，点击定位"></canvas></div>
+        <div id="timeline-blocks"></div>
+        <div id="playhead"></div>
+      </div>
+    </div>
+  </section>
+</div>
+<input type="file" id="image-file" accept="image/png,image/jpeg,image/webp" hidden multiple>
+<input type="file" id="replace-file" accept="image/png,image/jpeg,image/webp" hidden>
+<input type="file" id="project-file" accept="application/json,.json,text/html,.html,.htm" hidden>
+<input type="file" id="voice-file" accept=".mp3,.m4a,.wav,.ogg,.webm,audio/mpeg,audio/wav,audio/mp4" hidden>
+<div id="loading">正在准备画布…</div>
+
+<dialog id="regions" aria-labelledby="region-title">
+  <header><h2 id="region-title">分区绘制</h2><button data-dismiss aria-label="关闭"><i data-icon="close"></i></button></header>
+  <div class="region-tools">
+    <span>按讲解顺序拖动框选，拖动编号可移框</span>
+    <button data-grid="2,1">左右两栏</button><button data-grid="1,3">三行</button><button data-grid="2,2">四格</button>
+    <button id="region-clear">清空</button>
+  </div>
+  <div class="region-workspace">
+    <div id="region-view">
+      <div id="region-sheet" tabindex="-1"><canvas id="region-source" aria-label="框选绘制区域"></canvas><div id="region-boxes"></div></div>
+    </div>
+    <div class="region-sidebar">
+      <h3>绘制顺序<output id="region-count"></output></h3>
+      <div id="region-list"></div>
+      <label>框外内容<select id="region-rest"><option value="last">最后补全</option><option value="first">最先绘制</option><option value="omit">不保留</option></select></label>
+      <label>绘制时长<select id="region-speed"><option value="0">平分原时长</option><option value="1">每区 1 秒</option><option value="1.5">每区 1.5 秒</option><option value="2">每区 2 秒</option><option value="3">每区 3 秒</option></select></label>
+      <label>各区之间等点击<input type="checkbox" id="region-wait" role="switch"></label>
+    </div>
+  </div>
+  <small id="region-info">按当前画布分辨率生成独立图片，重叠部分归先画的区域。请保留原图。</small>
+  <small id="region-message" role="status"></small>
+  <footer><button id="region-undo"><i data-icon="undo" data-size="15"></i>撤销</button><button data-dismiss>取消</button><button class="primary" id="region-apply" disabled>应用分区</button></footer>
+</dialog>
+<dialog id="group-box">
+  <header><h2>组合移动</h2><button data-dismiss aria-label="关闭"><i data-icon="close"></i></button></header>
+  <small>拖动或微调任一成员时，整组一起移动。每项的绘制顺序、时长和尺寸仍可单独设置。</small>
+  <div id="group-list"></div>
+  <footer><button id="unlink-items">解除组合</button><button class="primary" id="link-apply">应用组合</button></footer>
+</dialog>
+<dialog id="library">
+  <header><h2>讲解素材</h2><button data-dismiss aria-label="关闭"><i data-icon="close"></i></button></header>
+  <div id="library-grid"></div>
+  <footer><small>按选择顺序插入，可同时选多张</small><button class="primary" id="insert-material" disabled>插入画布</button></footer>
+</dialog>
+<dialog id="examples">
+  <header><h2>选择示例画面</h2><button data-dismiss aria-label="关闭"><i data-icon="close"></i></button></header>
+  <button data-sample="sunflower"><img id="sample-image" alt=""><span>一粒种子的旅行<small>笔顺书写、涂刷与沙粒显现</small></span></button>
+  <button data-sample="coffee"><img id="coffee-image" alt=""><span>咖啡摊为什么排队<small>手推图片、对话气泡与解说字幕</small></span></button>
+  <button data-sample="report"><i data-icon="camera" data-size="32"></i><span>小店利润表<small>圈出关键数字，推近讲解再拉回</small></span></button>
+  <button data-sample="classic"><i data-icon="sketch" data-size="32"></i><span>手绘山水<small>同时绘制、逐笔描线与定时停顿</small></span></button>
+</dialog>
+<dialog id="shortcuts">
+  <header><h2>快捷键</h2><button data-dismiss aria-label="关闭"><i data-icon="close"></i></button></header>
+  <dl>
+    <div><dt>播放、暂停或继续</dt><dd>空格</dd></div>
+    <div><dt>开始演示</dt><dd>Shift + Enter</dd></div>
+    <div><dt>结束演示或返回编辑</dt><dd>Esc</dd></div>
+    <div><dt>选择、图片、文字</dt><dd>V　I　T</dd></div>
+    <div><dt>素材、对话气泡、字幕</dt><dd>L　B　C</dd></div>
+    <div><dt>粗箭头、重点框、荧光笔</dt><dd>Shift + A　R　H</dd></div>
+    <div><dt>框选局部放大</dt><dd>Z</dd></div>
+    <div><dt>画笔、箭头、圆圈</dt><dd>P　A　O</dd></div>
+    <div><dt>微调位置 / 移动 10 像素</dt><dd>方向键 / Shift + 方向键</dd></div>
+    <div><dt>临时关闭吸附</dt><dd>按住 Alt 拖动</dd></div>
+    <div><dt>复制 / 删除</dt><dd>⌘ 或 Ctrl + D / Delete</dd></div>
+    <div><dt>组合移动</dt><dd>⌘ 或 Ctrl + G</dd></div>
+    <div><dt>撤销 / 重做</dt><dd>⌘ 或 Ctrl + Z / Shift + Z</dd></div>
+    <div><dt>保存项目</dt><dd>⌘ 或 Ctrl + S</dd></div>
+    <div><dt>查看快捷键</dt><dd>?</dd></div>
+  </dl>
+</dialog>
+<dialog id="captions">
+  <header><h2>解说字幕</h2><button data-dismiss aria-label="关闭"><i data-icon="close"></i></button></header>
+  <div class="subtitle-toolbar">
+    <button id="import-captions" class="outline"><i data-icon="folder" data-size="16"></i>导入 SRT</button>
+    <input type="file" id="caption-file" accept=".srt,text/plain" hidden>
+    <button id="export-captions" title="下载为 SRT 字幕文件"><i data-icon="download" data-size="16"></i>导出 SRT</button>
+    <label>字形<select id="caption-style" aria-label="字幕样式"><option value="outline">白边黑字</option><option value="dark">深底白字</option></select></label>
+    <label>字号<select id="caption-size" aria-label="字幕字号"><option value="28">小</option><option value="35">中</option><option value="42">大</option><option value="50">特大</option></select></label>
+  </div>
+  <div class="subtitle-grid subtitle-head"><span>开始 / 秒</span><span>结束 / 秒</span><span>内容</span></div>
+  <div id="caption-rows"></div>
+  <div class="subtitle-toolbar">
+    <button id="add-caption" class="soft-link"><i data-icon="add" data-size="16"></i>添加一句</button>
+    <button id="align-caption" title="把选中句子的开始时间设为当前播放位置">从播放位置开始</button>
+    <span id="caption-position"></span>
+  </div>
+  <small id="caption-info" role="status"></small>
+  <footer><button data-dismiss>取消</button><button id="apply-captions" class="primary">应用字幕</button></footer>
+</dialog>
+<dialog id="voice-dialog">
+  <header><h2>解说旁白</h2><button data-dismiss aria-label="关闭"><i data-icon="close"></i></button></header>
+  <button id="choose-voice" class="outline"><i data-icon="wave" data-size="18"></i><span>选择本地音频</span></button>
+  <small id="voice-hint">支持 MP3、WAV、M4A 等浏览器可解码的录音。最长 5 分钟，最大 12 MB。</small>
+  <div id="voice-settings" hidden>
+    <audio id="voice-preview" controls preload="metadata"></audio>
+    <label class="pair">开始时间<button type="button" class="soft-link" id="anchor-voice">对齐播放位置</button><span class="with-unit"><input id="voice-start" type="number" aria-label="旁白开始时间" min="0" max="600" step=".01"><span>秒</span></span></label>
+    <label class="pair">音量<input type="range" id="voice-volume" min="1" max="100" aria-label="旁白音量"><output id="voice-level"></output></label>
+    <small>旁白按时间轴连续播放，等待点击时同步暂停。排练计时会改变画面和字幕，录音保留原速。</small>
+  </div>
+  <footer>
+    <button id="remove-voice">移除旁白</button>
+    <button data-dismiss>取消</button>
+    <button id="apply-voice" class="primary" disabled>应用旁白</button>
+  </footer>
+</dialog>
+<dialog id="rehearsal">
+  <header><h2>排练计时</h2><button data-dismiss aria-label="关闭"><i data-icon="close"></i></button></header>
+  <small id="rehearse-intro">画到停顿点时开始计时。讲完一段按空格或点击画面，就能记下这次停了多久。只记录时间。</small>
+  <div id="rehearse-stage">
+    <canvas id="rehearse-canvas" width="1280" height="720" aria-label="排练画面"></canvas>
+    <div><span id="rehearse-state" role="status"></span><output id="rehearse-time"></output></div>
+  </div>
+  <div id="rehearse-review" hidden>
+    <div id="rehearse-list"></div>
+    <small id="rehearse-summary" role="status"></small>
+  </div>
+  <footer>
+    <button id="rehearse-reset">恢复手动停顿</button>
+    <button id="rehearse-skip" class="outline">跳到停顿点</button>
+    <button id="rehearse-go" class="primary">开始排练</button>
+    <button id="rehearse-apply" class="primary" hidden>应用时间</button>
+  </footer>
+</dialog>
+<dialog id="presentation">
+  <iframe title="白板演示" allow="fullscreen"></iframe>
+  <button data-dismiss aria-label="结束演示" title="结束演示 (Esc)"><i data-icon="close" data-size="20"></i></button>
+</dialog>
+<dialog id="encoding">
+  <header><h2>正在导出 MP4</h2><output id="percent">0%</output></header>
+  <progress id="progress" max="1" value="0" aria-label="视频导出进度"></progress>
+  <small>视频在本机生成，保留固定停顿，跳过手动等待。</small>
+  <button id="cancel-video" class="outline">取消导出</button>
+</dialog>
+<script type="module" src="./app.mjs"></script>
 </body>
 </html>
